@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ritvik Shrivastava | RL environments, verifiers and production ML</title>
+<meta name="description" content="ML engineer building reinforcement-learning environments with deterministic verifiers. NL2SQL-Bench, 1st place at the AMD AI RL Hackathon (IIT Delhi), PhysTax, GharScan, and production medical-imaging ML.">
+<meta property="og:title" content="Ritvik Shrivastava | RL environments and verifiers">
+<meta property="og:description" content="I build RL environments and the verifiers that grade them, then try to break both before a model does.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/amd-first-place.jpg">
+<meta name="theme-color" content="#07050D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307050D'/%3E%3Crect x='5' y='13' width='3' height='6' fill='%23EBDDFF'/%3E%3Crect x='8' y='13' width='5' height='6' fill='%23C4A1FF'/%3E%3Crect x='13' y='13' width='14' height='6' fill='%23A06CF5'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07050D;
+    --bg-2: #0C0817;
+    --surface: #130D21;
+    --surface-2: #1B1330;
+    --line: #2A2043;
+    --text: #EEE8F8;
+    --muted: #A89DC0;
+    --m1: #EBDDFF;
+    --m2: #C4A1FF;
+    --m3: #A06CF5;
+    --m4: #7537E0;
+    --rose: #FF8D7A;
+    --grad: linear-gradient(135deg, #7537E0 0%, #A06CF5 55%, #C4A1FF 100%);
+    --glow: 0 10px 34px -8px rgba(160,108,245,0.55);
+    --measure: 68ch;
+    --sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 17px; line-height: 1.6; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--m3); }
+  a:hover { color: var(--m1); text-decoration-color: var(--m1); }
+  :focus-visible { outline: 2px solid var(--m2); outline-offset: 3px; border-radius: 4px; }
+  code, .mono { font-family: var(--mono); font-size: 0.85em; color: var(--m1); }
+  p { margin: 0 0 1em; max-width: var(--measure); }
+  ul { padding-left: 1.15em; margin: 0 0 1em; }
+  li { margin-bottom: 0.5em; max-width: var(--measure); }
+  li::marker { color: var(--m3); }
+  strong { color: #fff; font-weight: 700; }
+  img { max-width: 100%; display: block; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--m2); color: var(--bg); padding: 8px 12px; z-index: 50; }
+  .skip:focus { left: 8px; }
+
+  /* Sticky nav */
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(7, 5, 13, 0.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+  .topbar.scrolled { border-bottom-color: var(--line); }
+  .topbar .wrap { display: flex; justify-content: space-between; align-items: center; height: 62px; gap: 16px; }
+  .who { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; letter-spacing: -0.01em; }
+  .who img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+  .topbar nav { display: flex; gap: 4px; }
+  .topbar nav a { text-decoration: none; color: var(--muted); font-size: 15px; padding: 6px 12px; border-radius: 999px; transition: color .15s, background .15s; }
+  .topbar nav a:hover { color: var(--text); background: var(--surface); }
+  .topbar nav a.active { color: #fff; background: var(--grad); }
+
+  /* Hero */
+  .hero { position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -20% -10% 0 -10%; pointer-events: none;
+    background:
+      radial-gradient(520px 340px at 78% 30%, rgba(117,55,224,0.22), transparent 70%),
+      radial-gradient(420px 300px at 12% 10%, rgba(196,161,255,0.08), transparent 70%);
+  }
+  #particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .9; }
+  .hero .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr); gap: 64px; padding-top: 72px; padding-bottom: 168px; align-items: center; }
+  .portrait-wrap { justify-self: end; position: relative; width: min(100%, 340px); }
+  .portrait-wrap::before { content: ""; position: absolute; inset: -18px; border-radius: 36px; background: radial-gradient(closest-side, rgba(160,108,245,0.45), transparent); filter: blur(18px); z-index: -1; }
+  .portrait { width: 100%; aspect-ratio: 1; height: auto; border-radius: 28px; object-fit: cover; border: 1px solid #35295A; box-shadow: 0 0 0 6px rgba(160,108,245,0.10); }
+  .hero h1 { font-size: clamp(46px, 6.6vw, 84px); line-height: 0.96; letter-spacing: -0.04em; font-weight: 850; margin: 0 0 26px; }
+  .hero h1 span { display: block; }
+  .hero h1 span + span { background: linear-gradient(90deg, #A06CF5, #C4A1FF 45%, #EBDDFF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: clamp(20px, 2.1vw, 25px); line-height: 1.38; font-weight: 500; letter-spacing: -0.01em; margin-bottom: 18px; max-width: 30ch; }
+  .sub { color: var(--muted); max-width: 46ch; }
+  .win-pill { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; background: var(--surface); border: 1px solid var(--line); padding: 6px 14px 6px 6px; border-radius: 999px; font-size: 15px; margin: 6px 0 4px; }
+  .win-pill b { white-space: nowrap; flex: none; background: var(--grad); color: #fff; border-radius: 999px; padding: 2px 10px; font-weight: 800; }
+  .win-pill:hover { border-color: var(--m3); color: var(--text); }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .btn { display: inline-block; padding: 10px 17px; font-size: 15px; font-weight: 650; text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; transition: background .15s, border-color .15s, color .15s; }
+  .btn:hover { border-color: var(--m3); color: var(--m1); }
+  .btn.primary { background: var(--grad); color: #fff; border-color: transparent; box-shadow: var(--glow); }
+  .btn.primary:hover { color: #fff; filter: brightness(1.12); }
+
+  /* Sections */
+  section.block { padding: 88px 0 32px; }
+  section.block.alt { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding-bottom: 72px; }
+  .block-head { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px 40px; margin-bottom: 44px; }
+  .block-head h2 { grid-column: 1 / -1; font-size: clamp(30px, 3.6vw, 42px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 850; margin: 0; max-width: 22ch; }
+  .block-head p { grid-column: 2; color: var(--muted); margin: 0; }
+
+  .project { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; padding: 44px 0 52px; border-top: 1px solid var(--line); }
+  .project:first-of-type { border-top: 0; padding-top: 0; }
+  .meta { font-size: 15px; color: var(--muted); }
+  .meta-in { position: sticky; top: 86px; }
+  .meta .event { color: var(--text); font-weight: 650; line-height: 1.35; margin-bottom: 4px; }
+  .badge { display: inline-block; background: var(--grad); color: #fff; font-weight: 800; font-size: 14px; padding: 3px 11px; border-radius: 6px; margin: 8px 0 6px; }
+  .meta ul { list-style: none; padding: 0; margin: 18px 0 0; }
+  .meta li { margin: 0 0 7px; }
+  .meta li a { font-weight: 600; color: var(--text); }
+  .meta li a:hover { color: var(--m1); }
+  .project h3 { font-size: clamp(24px, 2.4vw, 30px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 800; margin: 0 0 14px; max-width: 30ch; }
+  .project h4 { font-size: 17.5px; font-weight: 750; margin: 30px 0 12px; color: #fff; }
+  .intro { font-size: 18.5px; line-height: 1.55; color: var(--text); }
+  .body-muted p, .body-muted li { color: #CFC6E0; }
+  dl.built { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px 22px; margin: 0; max-width: 80ch; }
+  dl.built dt { font-weight: 700; color: var(--m2); }
+  dl.built dd { margin: 0; color: #CFC6E0; }
+  .fine { font-size: 14.5px; color: var(--muted); }
+
+  .findings { list-style: none; padding: 0; display: grid; gap: 10px; max-width: 80ch; }
+  .findings li { margin: 0; max-width: none; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--rose); border-radius: 10px; padding: 13px 16px; color: #CFC6E0; }
+  .findings li strong { display: block; margin-bottom: 2px; }
+
+  /* Photos */
+  figure.photo { margin: 0 0 8px; }
+  figure.photo img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+  figure.photo figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 26px; }
+  .callout { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--m2); padding: 16px 18px; border-radius: 10px; }
+  .callout p { color: #CFC6E0; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Version stepper */
+  .stepper { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px; max-width: 80ch; }
+  .tabs { display: none; gap: 6px; padding: 4px; }
+  .js .tabs { display: flex; flex-wrap: wrap; }
+  .tabs button { font: 600 14px var(--mono); color: var(--muted); background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 13px; cursor: pointer; transition: all .15s; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button[aria-selected="true"] { background: var(--grad); color: #fff; border-color: transparent; }
+  .tabs button.final { border-color: var(--m3); }
+  .vpanel { padding: 14px 14px 10px; }
+  .js .vpanel[hidden] { display: none; }
+  .vpanel .vt { font-family: var(--mono); font-size: 13px; color: var(--m2); margin-bottom: 4px; }
+  .vpanel h5 { font-size: 19px; margin: 0 0 10px; letter-spacing: -0.01em; color: #fff; }
+  .vpanel dl { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+  .vpanel dt { color: var(--muted); font-size: 14.5px; padding-top: 1px; }
+  .vpanel dd { margin: 0; color: #CFC6E0; }
+  .vpanel.final h5 { color: var(--m1); }
+  html:not(.js) .vpanel + .vpanel { border-top: 1px solid var(--line); }
+
+  /* Pipeline */
+  .pipeline { display: flex; flex-wrap: wrap; padding: 0; margin: 8px 0 16px; max-width: 840px; }
+  .pipeline li { list-style: none; position: relative; margin: 0 20px 12px 0; padding: 9px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; font-size: 15px; line-height: 1.3; color: var(--text); }
+  .pipeline li::after { content: ""; position: absolute; right: -14px; top: 50%; width: 7px; height: 7px; border-top: 2px solid var(--m3); border-right: 2px solid var(--m3); transform: translateY(-50%) rotate(45deg); }
+  .pipeline li:last-child::after { display: none; }
+  .pipeline li.out { background: var(--grad); color: #fff; border-color: transparent; font-weight: 650; }
+
+  /* Dedup */
+  .dedup { max-width: 640px; margin: 14px 0 8px; }
+  .dedup .row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 8px; font-size: 15px; color: #CFC6E0; }
+  .dedup .track { height: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .dedup .fill { height: 100%; background: #4A3F63; border-radius: 999px; }
+  .dedup .fill.kept { background: var(--grad); }
+
+  .two { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; }
+  .earlier { list-style: none; padding: 0; display: grid; gap: 12px; }
+  .earlier li { margin: 0; color: #CFC6E0; border-left: 2px solid var(--line); padding-left: 16px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; }
+  .tools li { list-style: none; margin: 0; background: var(--surface); border: 1px solid var(--line); padding: 5px 12px; border-radius: 999px; font-size: 14.5px; color: #CFC6E0; }
+
+  footer { padding: 96px 0 72px; }
+  footer h2 { font-size: clamp(36px, 5vw, 60px); letter-spacing: -0.035em; font-weight: 850; line-height: 1; margin: 0 0 16px; }
+  footer p { color: var(--muted); }
+
+  @media (max-width: 920px) {
+    .hero .wrap { grid-template-columns: 1fr; gap: 28px; padding-top: 36px; }
+    .portrait-wrap { order: -1; justify-self: start; width: 150px; }
+    .portrait { border-radius: 22px; }
+    .block-head, .project, .two { grid-template-columns: 1fr; gap: 14px; }
+    .block-head p { grid-column: 1; }
+    .meta-in { position: static; }
+    .meta ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+    .topbar nav { display: none; }
+  }
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    dl.built, .vpanel dl { grid-template-columns: 1fr; gap: 2px; }
+    dl.built dd, .vpanel dd { margin-bottom: 10px; }
+    .duo { grid-template-columns: 1fr; }
+    .dedup .row { grid-template-columns: 1fr; gap: 4px; }
+    .pipeline { flex-direction: column; }
+    .pipeline li { margin: 0 0 16px; }
+    .pipeline li::after { right: auto; left: 20px; top: auto; bottom: -13px; transform: rotate(135deg); }
+    section.block { padding-top: 68px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#rl">Skip to projects</a>
+
+<header class="topbar" id="topbar">
+  <div class="wrap">
+    <a class="who" href="#top"><img src="assets/headshot.jpg" alt="" width="30" height="30">Ritvik Shrivastava</a>
+    <nav aria-label="Sections">
+      <a href="#rl">RL environments</a>
+      <a href="#work">Industry</a>
+      <a href="#gharscan">GharScan</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero" aria-labelledby="name">
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <h1 id="name"><span>Ritvik</span><span>Shrivastava</span></h1>
+      <p class="lede">I build reinforcement-learning environments and the verifiers that grade them, then try to break both before a model does.</p>
+      <p class="sub">Machine learning engineer working on medical-imaging models and the pipelines that run them in production.</p>
+      <a class="win-pill" href="#minesweeper"><b>1st place</b> AMD AI RL Hackathon, IIT Delhi, 500+ participants</a>
+      <div class="links">
+        <a class="btn primary" href="https://www.linkedin.com/in/ritvik-shrivastava-2b98a2258">LinkedIn</a>
+        <a class="btn" href="https://github.com/ritvik412">GitHub</a>
+        <a class="btn" href="https://huggingface.co/ritvik360">Hugging Face</a>
+        <a class="btn" href="mailto:ritvikshriv2004@gmail.com">Email</a>
+      </div>
+    </div>
+
+    <div class="portrait-wrap">
+      <img class="portrait" src="assets/headshot.jpg" alt="Portrait of Ritvik Shrivastava" width="400" height="400">
+    </div>
+  </div>
+</section>
+
+<!-- RL ENVIRONMENTS -->
+<section class="block" id="rl" aria-labelledby="rl-h">
+  <div class="wrap">
+    <div class="block-head">
+      <h2 id="rl-h">RL environments and verifiers</h2>
+      <p>Every reward here is computed by code, never by an LLM judge. Most of what I learned came from attacking those rewards myself.</p>
+    </div>
+
+    <article class="project" id="minesweeper">
+      <div class="meta"><div class="meta-in">
+        <div class="event">AMD AI Reinforcement Learning Hackathon, IIT Delhi</div>
+        <div>February 14–15, 2026</div>
+        <div class="badge">1st place</div>
+        <div>Track 2, Gaming the Models. 500+ participants, team of four.</div>
+        <ul>
+          <li><a href="https://github.com/kamalenoch/IITD_Feb26_RL_MINESWEEPER">Repository</a></li>
+          <li><a href="https://github.com/kamalenoch/IITD_Feb26_RL_MINESWEEPER/blob/main/minesweeper_grpo_final.ipynb">Training notebook</a></li>
+          <li><a href="https://github.com/kamalenoch/IITD_Feb26_RL_MINESWEEPER/blob/main/Minesweeper_LLM_Training_Paper.pdf">Write-up (PDF)</a></li>
+        </ul>
+      </div></div>
+      <div>
+        <h3>Teaching Llama-3.1-8B to play Minesweeper with GRPO</h3>
+        <figure class="photo">
+          <img src="assets/amd-first-place.jpg" alt="Team Conquer on stage holding the first-place board for the AMD AI Reinforcement Learning Hackathon, Gaming the Models track" width="1600" height="858" loading="lazy">
+          <figcaption>Team Conquer receiving first place in Gaming the Models.</figcaption>
+        </figure>
+        <p class="intro" style="margin-top:22px">The model reads a JSON board and must reply with a single JSON action. On an AMD Instinct MI300X we ran SFT on oracle demonstrations, then GRPO, and rebuilt the reward seven times, each time around a failure we saw in rollouts. A constraint-solver oracle generated only boards with a logically safe move, so the reward measured skill rather than luck.</p>
+
+        <h4>How the reward evolved</h4>
+        <div class="stepper" id="stepper">
+          <div class="tabs" role="tablist" aria-label="Training versions">
+            <button role="tab" id="t-v1" aria-controls="p-v1" aria-selected="true">v1</button>
+            <button role="tab" id="t-v2" aria-controls="p-v2" aria-selected="false" tabindex="-1">v2</button>
+            <button role="tab" id="t-v3" aria-controls="p-v3" aria-selected="false" tabindex="-1">v3</button>
+            <button role="tab" id="t-v5" aria-controls="p-v5" aria-selected="false" tabindex="-1">v5</button>
+            <button role="tab" id="t-v6" aria-controls="p-v6" aria-selected="false" tabindex="-1">v6</button>
+            <button role="tab" id="t-v7" aria-controls="p-v7" aria-selected="false" tabindex="-1" class="final">v7, final</button>
+          </div>
+          <div class="vpanel" role="tabpanel" id="p-v1" aria-labelledby="t-v1">
+            <div class="vt">v1</div><h5>Loss stuck at zero</h5>
+            <dl><dt>Symptom</dt><dd>Four identical generations meant zero reward variance, so GRPO had no gradient to follow.</dd><dt>Fix</dt><dd>8 generations per prompt and a higher sampling temperature.</dd></dl>
+          </div>
+          <div class="vpanel" role="tabpanel" id="p-v2" aria-labelledby="t-v2" hidden>
+            <div class="vt">v2</div><h5>KL jumped from 0.1 to 198 in two steps</h5>
+            <dl><dt>Symptom</dt><dd>One high-variance batch blew up the policy; every output became invalid JSON.</dd><dt>Fix</dt><dd>Learning rate cut from 1e-4 to 5e-6, gradients clipped at 0.1, Dr. GRPO loss.</dd></dl>
+          </div>
+          <div class="vpanel" role="tabpanel" id="p-v3" aria-labelledby="t-v3" hidden>
+            <div class="vt">v3</div><h5>Stable training, 0% wins</h5>
+            <dl><dt>Symptom</dt><dd>The model found one valid action and repeated it forever.</dd><dt>Fix</dt><dd>GRPO refines a policy; it doesn't teach one. SFT on oracle moves had to come first.</dd></dl>
+          </div>
+          <div class="vpanel" role="tabpanel" id="p-v5" aria-labelledby="t-v5" hidden>
+            <div class="vt">v5</div><h5>Flag-toggle loops</h5>
+            <dl><dt>Symptom</dt><dd>The same flag placed and removed 15 times in a row, burning the move budget.</dd><dt>Fix</dt><dd>Reveal-only SFT data, a −15 toggle penalty and loop detection.</dd></dl>
+          </div>
+          <div class="vpanel" role="tabpanel" id="p-v6" aria-labelledby="t-v6" hidden>
+            <div class="vt">v6</div><h5>First wins (5%), but random cell picks</h5>
+            <dl><dt>Symptom</dt><dd>The model learned positions, not deduction, and hit mines by move two or three.</dd><dt>Fix</dt><dd>SFT rebuilt on 8,000 deeper mid-game states, about 48% of them logically deducible.</dd></dl>
+          </div>
+          <div class="vpanel final" role="tabpanel" id="p-v7" aria-labelledby="t-v7" hidden>
+            <div class="vt">v7</div><h5>45% win rate on 6×6 boards</h5>
+            <dl><dt>Key trick</dt><dd>Prefix-forcing the prompt with <code>Action: {"type": "</code> took valid JSON from 0% to 100%.</dd><dt>Result</dt><dd>First place in the track.</dd></dl>
+          </div>
+        </div>
+
+        <div class="duo">
+          <figure class="photo">
+            <img src="assets/iitd-hall.jpg" alt="Participants with laptops in a lecture hall at IIT Delhi during the hackathon" width="1280" height="577" loading="lazy">
+            <figcaption>The hall at IIT Delhi during the hackathon.</figcaption>
+          </figure>
+          <div class="callout">
+            <p><strong>My fix that got us to a submission.</strong> The competition server mounted the Hugging Face cache read-only, so saving the merged model crashed, a step many teams got stuck on. I traced it and pointed <code>HF_HUB_CACHE</code> at a writable path on the server, which let us export the merged 16-bit model.</p>
+          </div>
+        </div>
+        <p class="fine" style="margin-top:14px">With Kamal Enoch B, Prashasth Immanuel and J Bharath Reddy.</p>
+      </div>
+    </article>
+
+    <article class="project" id="nl2sql">
+      <div class="meta"><div class="meta-in">
+        <div class="event">Meta OpenEnv Hackathon</div>
+        <div>Built solo, end to end</div>
+        <ul>
+          <li><a href="https://huggingface.co/spaces/ritvik360/nl2sql-bench">Live Space</a></li>
+          <li><a href="https://github.com/ritvik412/nl2sql_hackathon">GitHub</a></li>
+          <li><a href="https://huggingface.co/ritvik360/qwen-7b-nl2sql-merged_1">Fine-tuned model</a></li>
+        </ul>
+      </div></div>
+      <div>
+        <h3>NL2SQL-Bench: a gym where SQL agents learn to debug</h3>
+        <p class="intro">The agent gets a business question and a schema, writes a SQLite query, and sees the result rows or the error. It has five steps to get it right. There are 15 tasks with gold SQL across three tiers (filters; joins and aggregation; CTEs and window functions) over a seeded six-table e-commerce database.</p>
+
+        <h4>What I built</h4>
+        <dl class="built">
+          <dt>Environment</dt><dd>OpenEnv-compliant FastAPI server (<code>reset</code>, <code>step</code>, <code>state</code>), task registry and SQLite sandbox, packaged with Docker and deployed on Hugging Face Spaces.</dd>
+          <dt>Reward</dt><dd>Deterministic partial credit: +0.10 if the query runs, +0.20 for matching columns, +0.20 for matching row count, +0.50 for an exact result (order-aware only when the gold query sorts), −0.05 per extra step, clamped to [0, 1].</dd>
+          <dt>Data</dt><dd>An execution-validated synthetic data factory: hand-written gold-SQL templates, rule-based and LLM paraphrasing, value swapping against memorization, and about 5K edge cases across 7 failure families found in eval.</dd>
+          <dt>Training</dt><dd>GRPO (TRL) on Qwen2.5-Coder-7B-Instruct with LoRA r=128 on all attention and MLP projections, 8 rollouts per prompt, using the gym itself as the reward function. Training and evaluation share one reward, so the policy optimizes exactly what is reported. Compared with a Qwen2.5-72B-Instruct baseline through the same harness.</dd>
+        </dl>
+
+        <h4>What red-teaming my own gym turned up</h4>
+        <ul class="findings">
+          <li><strong>Sandbox escape</strong>The guard only checked a query's first word, so <code>/* x */ DROP TABLE reviews</code>, <code>WITH … UPDATE</code> and <code>ATTACH DATABASE</code> all ran. I replaced it with an SQLite authorizer that allows reads only.</li>
+          <li><strong>Seed drift</strong>A module-level random generator meant only the first database in each process matched the documented seed. It now resets per database.</li>
+          <li><strong>Blind spot in the verifier</strong>No two of the 134 customers with delivered orders tie on spend, so ROW_NUMBER, RANK and DENSE_RANK all returned the same table and earned full reward on a ranking task. With a few tied spenders added, the wrong functions drop from 0.95 to 0.45, so tie-heavy test data is the fix.</li>
+          <li><strong>Reward-hacking surface</strong>Row-count credit doesn't check columns, so a runnable query with the wrong columns still earns 0.30. I documented it instead of changing the reward after training, to keep experiments comparable.</li>
+        </ul>
+        <p class="fine">61 tests pass, including regression tests for every attack above.</p>
+      </div>
+    </article>
+
+    <article class="project" id="phystax">
+      <div class="meta"><div class="meta-in">
+        <div class="event">Meta Global AI Developer Hackathon</div>
+        <div>Oct 26 to Nov 4, 2026. Push the Frontier theme.</div>
+        <ul>
+          <li><a href="https://github.com/ritvik412/phystax">GitHub</a></li>
+          <li><a href="https://huggingface.co/spaces/ritvik360/phystax">Results site</a></li>
+          <li><a href="https://youtu.be/c9G5n33THqM">3-minute demo</a></li>
+        </ul>
+      </div></div>
+      <div class="body-muted">
+        <h3>PhysTax: what an AI scientist loses when it sees through a camera</h3>
+        <p class="intro">Muse Spark runs experiments in simulated universes whose force laws are hidden and deliberately non-textbook. It sees results only through SAM 3.1 video tracking, fits a law, and seals a numeric prediction before the world runs held-out tests. Every episode ends in a verifiable numeric score, so the same environment can later train scientist agents with perception in the loop.</p>
+
+        <h4>Built so the grade can't be gamed</h4>
+        <ul>
+          <li>The world publishes a SHA-256 of the hidden law before the first experiment and reveals it only after grading.</li>
+          <li>Predictions go into a hash-chained ledger; editing or reordering any entry breaks verification.</li>
+          <li>Test conditions are chosen by the world and shown only at commit time, so the agent can't rehearse them.</li>
+          <li>Prediction intervals are scored with a proper scoring rule, so overconfident and needlessly vague answers both lose.</li>
+        </ul>
+
+        <h4>What it found</h4>
+        <ul>
+          <li>Through the camera, measurement accounts for about 3% of the agent's error. The rest is choosing the wrong law.</li>
+          <li>SAM 3.1 is sub-pixel away from image borders and 5–8× worse at them.</li>
+          <li>Correlated tracking errors make textbook 80% intervals contain the truth only 17–25% of the time.</li>
+          <li>On 7 real 4K pendulum clips from the IRIS benchmark, exponential damping, which the benchmark's own ground truth assumes, is rejected in all 7.</li>
+          <li>The agent's sealed laws cut a fresh forecaster's error from 49.8% to 19.0%.</li>
+        </ul>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- INDUSTRY -->
+<section class="block alt" id="work" aria-labelledby="work-h">
+  <div class="wrap">
+    <div class="block-head">
+      <h2 id="work-h">Production ML in medical imaging</h2>
+      <p>Machine Learning Engineer at mlhealth360, September 2025 to present, across modelling and MLOps. Product details are confidential, so this is the shape of the work rather than the specifics.</p>
+    </div>
+
+    <article class="project">
+      <div class="meta"><div class="meta-in"><div class="event">Modelling</div><div>Lead developer</div></div></div>
+      <div class="body-muted">
+        <h3>An X-ray classifier, end to end</h3>
+        <p class="intro">I led a binary X-ray classification model trained on more than 50,000 in-house images: dataset engineering, training, validation, and the ensemble that lifted study-level metrics.</p>
+        <p>It is tuned for calibration and a deliberate balance between recall and specificity, since a miss and a false alarm cost different things. I also work on data engineering, preprocessing and object-detection proofs of concept.</p>
+      </div>
+    </article>
+
+    <article class="project">
+      <div class="meta"><div class="meta-in"><div class="event">MLOps</div><div>Azure Databricks</div></div></div>
+      <div class="body-muted">
+        <h3>A multi-model imaging pipeline in production</h3>
+        <p class="intro">I built the end-to-end pipeline that takes a study through several models and delivers a draft report, orchestrated on Azure Databricks.</p>
+        <ol class="pipeline" aria-label="Pipeline stages, in order">
+          <li>Preprocessing</li>
+          <li>Classification</li>
+          <li>Detection</li>
+          <li>Segmentation and measurement</li>
+          <li>Report drafting with a LoRA-tuned VLM</li>
+          <li class="out">Delivery</li>
+        </ol>
+        <p>Cluster init scripts install the pipeline's and the model sidecar's dependencies at boot, so a cold cluster comes up ready to run. I also contributed to a governance database: model registries, per-study and per-model result logging, and job turnaround monitoring.</p>
+      </div>
+    </article>
+
+    <article class="project">
+      <div class="meta"><div class="meta-in"><div class="event">Report generation</div><div>Verifier design</div></div></div>
+      <div class="body-muted">
+        <h3>A verifier in the loop for medical reports</h3>
+        <p class="intro">The report model may only restate findings that upstream models predicted, which makes every draft machine-checkable. A deterministic, rule-based verifier filters training targets and audits each draft for missed, hallucinated and misplaced findings, flagging failures for review.</p>
+        <p>On held-out reports from institutions the model never saw, hallucinated findings fell from 40% of drafts to 0% after LoRA tuning. ROUGE-L and BERTScore tracked wording rather than correctness, so the verifier was the metric that mattered: the same lesson as an RL reward.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- GHARSCAN -->
+<section class="block" id="gharscan" aria-labelledby="gh-h">
+  <div class="wrap">
+    <div class="block-head">
+      <h2 id="gh-h">Small models, shipped</h2>
+      <p>Making a 2B vision model useful offline, on a laptop.</p>
+    </div>
+
+    <article class="project">
+      <div class="meta"><div class="meta-in">
+        <div class="event">Hugging Face Build Small Hackathon 2026</div>
+        <div>Backyard AI track</div>
+        <ul>
+          <li><a href="https://huggingface.co/blog/build-small-hackathon/gharscan-article">Write-up</a></li>
+          <li><a href="https://github.com/ritvik412/gharscan">GitHub</a></li>
+          <li><a href="https://huggingface.co/ritvik360/gharscan-qwen2vl-gguf">GGUF model</a></li>
+          <li><a href="https://huggingface.co/datasets/ritvik360/gharscan-defect-dataset">Dataset</a></li>
+        </ul>
+      </div></div>
+      <div class="body-muted">
+        <h3>GharScan: a building-defect inspector for Indian homes</h3>
+        <p class="intro">Photograph a crack, damp patch or rust stain and get the defect type (8 classes), a 1–5 severity score, a structural-risk flag, what to do next, and a repair cost range in rupees. Built on Qwen2-VL-2B-Instruct, fine-tuned with LoRA.</p>
+
+        <h4>The dataset was the hard part</h4>
+        <p>Five public crack datasets merged into 58,939 images. One was cut with a sliding window, so many positives were near-identical patches of the same wall, and a model could pass by memorizing texture. I embedded every image with OpenCLIP ViT-B/32 and dropped pairs above 0.95 cosine similarity.</p>
+        <div class="dedup" role="img" aria-label="58,939 images before deduplication, 8,860 unique images kept">
+          <div class="row"><span>Before: 58,939</span><div class="track"><div class="fill" style="width:100%"></div></div></div>
+          <div class="row"><span>Kept: 8,860</span><div class="track"><div class="fill kept" style="width:15.03%"></div></div></div>
+        </div>
+        <p class="fine">50,079 near-duplicates removed. Each unique image became two VQA records (classification and severity), for 17,720 training records.</p>
+
+        <h4>Then making it small</h4>
+        <p>LoRA r=16 on seven projection modules, about 2 hours on one A100-80GB for roughly $12. Merged, converted to GGUF with llama.cpp and quantized to Q4_K_M: 3.09 GB down to 941 MB. Repair costs come from a deterministic rate table, never from the model.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- EARLIER -->
+<section class="block" aria-labelledby="earlier-h">
+  <div class="wrap">
+    <div class="block-head"><h2 id="earlier-h">Earlier work and education</h2></div>
+    <div class="two">
+      <div class="meta">
+        <div class="event">Manipal University Jaipur</div>
+        <div>B.Tech (Honours) in CSE, specialization in AI and ML, 2022 to 2026</div>
+      </div>
+      <ul class="earlier">
+        <li><strong>HCLTech, summer intern (June to July 2025).</strong> Signature verification from handstroke features using sigma-lognormal modelling, velocity analysis and PCA. Reproduced IG-VLM for zero-shot video question answering.</li>
+        <li><strong>Team leader, AMD AI Hackathon at IISc Bengaluru (2025).</strong> An AI meeting scheduler with Flask, the Google Calendar API and DeepSeek served by vLLM on an MI300X.</li>
+        <li><strong><a href="https://github.com/ritvik412/aiml-sports-analysis">Football analytics from match video.</a></strong> YOLOv8 detection, K-Means team assignment, optical-flow camera compensation and a perspective transform to measure speed, distance and possession.</li>
+        <li><strong>Finalist, Infosys HackWithInfy 2025.</strong></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="block" aria-labelledby="tools-h">
+  <div class="wrap">
+    <div class="block-head"><h2 id="tools-h">Tools I use most</h2></div>
+    <div class="two">
+      <div></div>
+      <ul class="tools">
+        <li>Python</li><li>PyTorch</li><li>Transformers</li><li>TRL (GRPO, SFT)</li><li>PEFT and LoRA</li><li>Unsloth</li><li>vLLM</li><li>OpenEnv</li><li>FastAPI</li><li>Docker</li><li>SQLite</li><li>PostgreSQL</li><li>pytest</li><li>Azure Databricks</li><li>MLflow</li><li>OpenCV</li><li>llama.cpp</li><li>ROCm on MI300X</li><li>Linux</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <div class="wrap">
+    <h2>Let's build something hard to game.</h2>
+    <p>The fastest way to reach me is email or LinkedIn.</p>
+    <div class="links">
+      <a class="btn primary" href="mailto:ritvikshriv2004@gmail.com">Email me</a>
+      <a class="btn" href="https://www.linkedin.com/in/ritvik-shrivastava-2b98a2258">LinkedIn</a>
+      <a class="btn" href="https://github.com/ritvik412">GitHub</a>
+      <a class="btn" href="https://huggingface.co/ritvik360">Hugging Face</a>
+      <a class="btn" href="https://leetcode.com/u/ritvik_shriv13/">LeetCode</a>
+    </div>
+    <p class="fine" style="margin-top:30px">Project numbers come from the linked repositories, write-ups and my own evaluation runs.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  /* Version stepper (tabs) */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('#stepper [role=tab]'));
+  function select(t, focus) {
+    tabs.forEach(function (b) {
+      var on = b === t;
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) t.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(t); });
+    t.addEventListener('keydown', function (e) {
+      var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+      if (j === null) return; e.preventDefault(); select(tabs[(j + tabs.length) % tabs.length], true);
+    });
+  });
+
+  /* Nav: border on scroll and current-section highlight */
+  var topbar = document.getElementById('topbar');
+  window.addEventListener('scroll', function () { topbar.classList.toggle('scrolled', window.scrollY > 8); }, { passive: true });
+  var navLinks = document.querySelectorAll('.topbar nav a');
+  if ('IntersectionObserver' in window) {
+    var spy = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        navLinks.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    ['rl', 'work', 'gharscan', 'contact'].forEach(function (id) { var el = document.getElementById(id); if (el) spy.observe(el); });
+  }
+})();
+
+  /* Hero particle wave: slow violet dots, paused off-screen, static under reduced motion */
+  (function () {
+    var c = document.getElementById('particles'); if (!c || !c.getContext) return;
+    var ctx = c.getContext('2d'), hero = c.parentNode, W = 0, H = 0, dpr = 1, pts = [], t = 0, raf = null, visible = true;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var mx = 0.5, my = 0.5;
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = hero.clientWidth; H = hero.clientHeight;
+      c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(Math.min(260, W / 5));
+      pts = [];
+      for (var i = 0; i < n; i++) {
+        pts.push({ u: Math.random(), band: i % 3, off: (Math.random() - 0.5) * 26, r: Math.random() * 1.6 + 0.5, a: Math.random() * 0.55 + 0.25, s: Math.random() * 0.5 + 0.75, ph: Math.random() * 6.28 });
+      }
+    }
+    var cols = ['160,108,245', '196,161,255', '235,221,255'];
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      var cy = H - 78;
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        var x = ((p.u + t * 0.004 * p.s) % 1) * (W + 40) - 20;
+        var k = x / W * Math.PI * 2;
+        var amp = [30, 20, 42][p.band];
+        var y = cy + Math.sin(k * (1.2 + p.band * 0.35) + t * 0.18 + p.band * 1.7) * amp + p.off * Math.sin(t * 0.25 + p.ph) + (my - 0.5) * 10 * (p.band + 1) * 0.5;
+        var fade = Math.min(1, x / (W * 0.15), (W - x) / (W * 0.15));
+        ctx.fillStyle = 'rgba(' + cols[p.band] + ',' + (p.a * Math.max(0, fade)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(x + (mx - 0.5) * 18 * p.s, y, p.r, 0, 6.283); ctx.fill();
+      }
+    }
+    function loop() { t += 0.016 * 3; draw(); raf = visible ? requestAnimationFrame(loop) : null; }
+    size(); draw();
+    window.addEventListener('resize', function () { size(); draw(); });
+    if (still) return;
+    hero.addEventListener('pointermove', function (e) { var r = hero.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width; my = (e.clientY - r.top) / r.height; });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible && !raf) loop(); }).observe(hero);
+    } else { loop(); }
+    document.addEventListener('visibilitychange', function () { visible = !document.hidden; if (visible && !raf) loop(); });
+  })();
+</script>
+</body>
+</html>
